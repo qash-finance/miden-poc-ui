@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { consumeAllNotes, getAccountId } from "@/lib/midenClient";
+import { consumeAllNotes, getAccountId, initializeMidenSDK } from "@/lib/midenClient";
 import { nodeEndpoint } from "@/lib/constants";
+import { storeSerializedNote } from "@/lib/api/miden";
+import { WebClient } from "@demox-labs/miden-sdk";
+import { useWallet } from "@demox-labs/miden-wallet-adapter";
 
 interface NotesProps {
   selectedAccount: string | null;
@@ -23,15 +26,13 @@ export default function Notes({
 
     setIsLoadingNotes(true);
     try {
-      const { WebClient } = await import("@demox-labs/miden-sdk");
+      const client = await import("@/lib/webClient");
+      const webClient = await client.getClient();
       const AccountId = await getAccountId();
-      const client = await WebClient.createClient(nodeEndpoint);
-      await client.syncState();
-
-      const notes = await client.getConsumableNotes(
+      
+      const notes = await webClient.getConsumableNotes(
         AccountId.fromHex(selectedAccount)
       );
-      console.log(notes);
       setConsumableNotes(notes);
     } catch (error) {
       console.error("Error fetching consumable notes:", error);

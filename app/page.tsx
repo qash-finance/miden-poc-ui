@@ -9,6 +9,9 @@ import AddressBook from "./components/AddressBook";
 import Notes from "./components/Notes";
 import FaucetComponent from "./components/Faucet";
 import Logo from "./components/Logo";
+import { initialize } from "next/dist/server/lib/render-server";
+import { initializeDispatcher } from "@/lib/wakuClient";
+import { hexToUint8Array } from "@/lib/utils";
 
 // Disable static generation for this page
 export const dynamic = "force-dynamic";
@@ -16,6 +19,11 @@ export const dynamic = "force-dynamic";
 export default function Home() {
   const [selectedTab, setSelectedTab] = useState<Tab>("send");
   const [selectedAccount, setSelectedAccount] = useState<string | null>(null);
+  const [prefillData, setPrefillData] = useState({
+    name: "",
+    address: "",
+    publicKey: "",
+  });
   const [deployedAccounts, setDeployedAccounts] = useState<Account[]>([]);
   const [deployedFaucets, setDeployedFaucets] = useState<Faucet[]>([]);
   const [addressBook, setAddressBook] = useState<Contact[]>([]);
@@ -34,7 +42,35 @@ export default function Home() {
     if (savedAccounts) setDeployedAccounts(JSON.parse(savedAccounts));
     if (savedFaucets) setDeployedFaucets(JSON.parse(savedFaucets));
     if (savedAddressBook) setAddressBook(JSON.parse(savedAddressBook));
+
+    // Parse query parameters
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const name = urlParams.get('name');
+      const address = urlParams.get('address');
+      const publicKey = urlParams.get('publicKey');
+
+      if (name || address || publicKey) {
+        setPrefillData({
+          name: name || "",
+          address: address || "",
+          publicKey: publicKey || "",
+        });
+        setSelectedTab("addressbook");
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    // Initialize Waku dispatcher
+    const accountInfo = localStorage.getItem(`account-${selectedAccount}`)
+
+    if (accountInfo) {
+      const { publicKey, privateKey } = JSON.parse(accountInfo);
+      initializeDispatcher(hexToUint8Array(privateKey));
+    }
+   
+  }, [selectedAccount]);
 
   // Save to localStorage whenever state changes
   useEffect(() => {
@@ -169,6 +205,7 @@ export default function Home() {
               <AddressBook
                 addressBook={addressBook}
                 setAddressBook={setAddressBook}
+                prefillData={prefillData}
               />
             )}
             {selectedTab === "notes" && (

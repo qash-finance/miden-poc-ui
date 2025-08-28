@@ -10,11 +10,13 @@ export type Faucet = {
 export type Contact = {
   name: string;
   address: string;
+  publicKey: string;
 };
 
 export type Recipient = {
   address: string;
   amount: string;
+  publicKey: string;
 };
 
 export type Account = {
@@ -22,3 +24,9 @@ export type Account = {
   name: string;
   isPublic: boolean;
 };
+
+export interface PrivateTransactionInfo {
+    txId: string;
+    noteIds: string[];
+    noteBytes: string[];
+}
